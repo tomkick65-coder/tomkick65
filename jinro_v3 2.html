@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐺 5分休みミニ人狼 🌟</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700;900&display=swap');
+
+:root {
+  --text: #3a3a5c;
+  --shadow: rgba(100,100,180,0.18);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Zen Maru Gothic', sans-serif;
+  background: linear-gradient(135deg, #fce4ec 0%, #e3f2fd 40%, #e8f5e9 70%, #fff9c4 100%);
+  min-height: 100vh;
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+/* 背景装飾 */
+body::before {
+  content: '⭐✨🌟💫⭐✨🌟💫⭐✨🌟💫⭐✨🌟💫';
+  position: fixed; top: 0; left: 0; width: 100%;
+  font-size: 1.5rem; opacity: 0.06;
+  letter-spacing: 1.5rem; line-height: 3rem;
+  word-break: break-all; pointer-events: none; z-index: 0;
+}
+
+.wrap {
+  max-width: 460px; margin: 0 auto;
+  padding: 16px; position: relative; z-index: 1;
+}
+
+/* ---- 画面切り替え ---- */
+.page { display: none; }
+.page.on { display: block; animation: fadeUp .28s ease both; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+/* ---- カード ---- */
+.card {
+  background: rgba(255,255,255,.9);
+  border-radius: 24px; padding: 22px 18px;
+  margin: 12px 0;
+  box-shadow: 0 4px 20px var(--shadow);
+}
+
+h1 {
+  text-align:center; font-size:2.4rem; font-weight:900;
+  text-shadow: 2px 2px 0 rgba(255,200,200,.5);
+}
+h2 { text-align:center; font-size:1.35rem; font-weight:700; margin-bottom:14px; }
+.sub { text-align:center; font-size:.88rem; color:#999; margin:6px 0 16px; }
+
+/* ---- ボタン ---- */
+.btn {
+  display:block; width:100%; padding:15px;
+  border:none; border-radius:50px;
+  font-family:inherit; font-size:1.05rem; font-weight:700;
+  cursor:pointer; margin:8px 0;
+  transition:transform .1s, box-shadow .1s;
+  box-shadow: 0 4px 0 rgba(0,0,0,.15);
+  color:#fff; text-shadow: 0 1px 2px rgba(0,0,0,.2);
+  position: relative; z-index: 10;   /* ← 重なり防止 */
+}
+.btn:active:not(:disabled) { transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,.15); }
+.btn:disabled { opacity:.4; cursor:not-allowed; }
+.blue   { background:linear-gradient(135deg,#6ab8f7,#4a9de0); }
+.green  { background:linear-gradient(135deg,#6dd6a8,#3db882); }
+.pink   { background:linear-gradient(135deg,#f97ab8,#e05090); }
+.orange { background:linear-gradient(135deg,#ffaa55,#e08030); }
+.purple { background:linear-gradient(135deg,#b07cd6,#8855bb); }
+.red    { background:linear-gradient(135deg,#f96060,#cc3030); }
+.gray   { background:linear-gradient(135deg,#aaa,#888); }
+.yellow { background:linear-gradient(135deg,#ffd040,#e0a020); }
+.dark   { background:linear-gradient(135deg,#4a3880,#2a1850); }
+
+/* ---- カウンター ---- */
+.row {
+  display:flex; align-items:center; gap:10px; margin:9px 0;
+  background:rgba(240,240,255,.6); border-radius:14px; padding:11px 14px;
+}
+.row label { flex:1; font-weight:700; font-size:.95rem; }
+.cnt { display:flex; align-items:center; gap:8px; }
+.cbtn {
+  width:34px; height:34px; border:none; border-radius:50%;
+  font-size:1.2rem; font-weight:900; cursor:pointer;
+  transition:transform .1s; position:relative; z-index:10;
+}
+.cbtn:active { transform:scale(.88); }
+.cminus { background:#ffcccc; color:#c03030; }
+.cplus  { background:#ccffcc; color:#208040; }
+.cval { font-size:1.35rem; font-weight:900; min-width:30px; text-align:center; }
+
+/* ---- タイマーボタン群 ---- */
+.timer-opts { display:flex; gap:8px; }
+.timer-opts .btn { flex:1; padding:12px; font-size:.95rem; opacity:.55; }
+.timer-opts .btn.sel { opacity:1; }
+
+/* ---- プレイヤーグリッド ---- */
+.pgrid {
+  display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0;
+}
+.pc {
+  padding:12px 8px; border-radius:14px; text-align:center;
+  cursor:pointer; font-size:.98rem; font-weight:700;
+  border:3px solid transparent;
+  transition:transform .12s, border-color .15s, background .15s;
+  background:rgba(235,235,255,.7);
+  position:relative; z-index:10;
+}
+.pc:hover:not(.dead) { transform:scale(1.06); }
+.pc.sel { border-color:#f97ab8; background:#ffe0f4; }
+.pc.dead { opacity:.28; cursor:not-allowed; filter:grayscale(1); pointer-events:none; }
+
+/* 夜グリッド用 */
+.night-grid .pc { background:rgba(255,255,255,.12); color:#fff; }
+.night-grid .pc.sel { border-color:#f0d080; background:rgba(240,200,80,.22); }
+
+/* ---- 進行ドット ---- */
+.dots { display:flex; justify-content:center; gap:6px; margin:12px 0; }
+.dot { width:10px; height:10px; border-radius:50%; background:#ddd; }
+.dot.done { background:#6ab8f7; }
+.dot.cur  { background:#f97ab8; animation:pulse 1s infinite; }
+@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.45)} }
+
+/* ---- 役職表示 ---- */
+.role-box { text-align:center; padding:14px; }
+.role-ico { font-size:5rem; display:block; margin:8px auto; animation:pop .38s cubic-bezier(.17,.88,.32,1.28); }
+@keyframes pop { 0%{transform:scale(0);opacity:0} 100%{transform:scale(1);opacity:1} }
+.role-nm  { font-size:2rem; font-weight:900; }
+.role-ds  { font-size:.9rem; margin-top:8px; color:#666; line-height:1.7; }
+
+/* ---- 夜ラッパー ---- */
+.night-wrap {
+  background:linear-gradient(135deg,#1a1030,#0d0820);
+  border-radius:24px; padding:22px 18px; color:#fff;
+  margin:12px 0;
+  box-shadow:0 4px 24px rgba(0,0,0,.45);
+}
+.night-wrap h2 { color:#f0d080; }
+
+/* ---- パス渡し ---- */
+.pass-box {
+  background:linear-gradient(135deg,#2a1850,#1a1030);
+  border-radius:24px; padding:30px 18px; text-align:center; color:#fff;
+  margin:12px 0;
+  box-shadow:0 4px 24px rgba(0,0,0,.4);
+}
+.pass-nm  { font-size:2.1rem; font-weight:900; color:#f0d080; margin:12px 0; }
+.pass-ico { font-size:3.8rem; margin:10px 0; animation:fl 2s ease-in-out infinite; }
+@keyframes fl { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+
+/* カウントダウン円 */
+.cdring {
+  width:72px; height:72px; border-radius:50%;
+  border:5px solid rgba(255,255,255,.15);
+  border-top-color:#f0d080;
+  animation:spin 1s linear infinite;
+  margin:14px auto;
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.55rem; font-weight:900; color:#f0d080;
+}
+.cdring.done { animation:none; border-color:#6dd6a8; color:#6dd6a8; }
+@keyframes spin { to{transform:rotate(360deg)} }
+
+/* ---- 役職バッジ（夜） ---- */
+.nbadge {
+  display:inline-block; padding:5px 16px; border-radius:50px;
+  font-weight:700; font-size:.88rem; margin-bottom:12px;
+}
+.nb-w { background:rgba(240,200,80,.2); color:#f0d080; border:1px solid #f0d08044; }
+.nb-s { background:rgba(100,140,255,.2); color:#aac0ff; border:1px solid #aac0ff44; }
+.nb-c { background:rgba(100,200,120,.2); color:#80d898; border:1px solid #80d89844; }
+
+/* ---- 結果ボックス ---- */
+.rb {
+  border-radius:14px; padding:14px; margin:10px 0;
+  text-align:center; font-size:1rem; font-weight:700; line-height:1.7;
+}
+.rb-atk  { background:#ffe0e0; color:#c03030; }
+.rb-seer { background:#e0e8ff; color:#3050a0; }
+.rb-vote { background:#fff0d0; color:#a06000; }
+.rb-cit  { background:#e8f5e9; color:#2e7d32; }
+.rb-morn { background:#fff8e1; color:#7a5800; }
+
+/* ---- タイマー ---- */
+.timernum {
+  text-align:center; font-size:4.8rem; font-weight:900;
+  letter-spacing:.05em; margin:8px 0;
+  font-variant-numeric:tabular-nums;
+}
+.timernum.warn { color:#e03030; animation:blink .5s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* ---- タグ ---- */
+.tag { display:inline-block; padding:4px 12px; border-radius:50px; font-size:.83rem; font-weight:700; margin:3px; }
+.ta { background:#d0ffd0; color:#208040; }
+.td { background:#ddd; color:#888; }
+
+/* ---- ゲームログ ---- */
+.logitem { padding:8px 12px; margin:4px 0; border-radius:12px; font-size:.88rem; background:rgba(240,240,255,.6); }
+.scroll { max-height:260px; overflow-y:auto; padding-right:4px; }
+.scroll::-webkit-scrollbar { width:6px; }
+.scroll::-webkit-scrollbar-thumb { background:#ccc; border-radius:3px; }
+
+/* ---- 勝利 ---- */
+.winbox { text-align:center; padding:18px; }
+.winico { font-size:5.5rem; animation:bnc .6s ease infinite alternate; }
+@keyframes bnc { from{transform:translateY(0)} to{transform:translateY(-10px)} }
+.wintitle { font-size:1.9rem; font-weight:900; margin:10px 0; }
+
+/* ---- エラーバナー ---- */
+.errbanner {
+  display:none; background:#ffe0e0; color:#c03030;
+  border-radius:14px; padding:12px 16px; margin:8px 0;
+  text-align:center; font-weight:700; font-size:.9rem;
+  position:relative; z-index:20;
+}
+
+/* ---- 浮遊 ---- */
+.fl { display:inline-block; animation:fl 2s ease-in-out infinite; }
+.fl2 { animation-delay:.2s; }
+.fl3 { animation-delay:.4s; }
+
+ruby rt { font-size:.6em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ========= タイトル ========= -->
+<div id="pg-title" class="page on">
+  <div class="card" style="text-align:center;margin-top:20px;">
+    <h1>🐺 5<ruby>分<rt>ふん</rt></ruby><ruby>休<rt>やす</rt></ruby>みミニ<ruby>人狼<rt>じんろう</rt></ruby> 🌟</h1>
+    <p class="sub"><ruby>休<rt>やす</rt></ruby>み<ruby>時間<rt>じかん</rt></ruby>の5<ruby>分<rt>ふん</rt></ruby>で<ruby>遊<rt>あそ</rt></ruby>べる！</p>
+    <div style="font-size:3.2rem;margin:14px 0;">
+      <span class="fl">🐺</span> <span class="fl fl2">🔮</span> <span class="fl fl3">👤</span>
+    </div>
+    <p class="sub">3〜8<ruby>人<rt>にん</rt></ruby>まで<ruby>遊<rt>あそ</rt></ruby>べるよ！</p>
+  </div>
+  <button class="btn pink"  onclick="go('pg-setup')">🎮 ゲームをはじめる</button>
+  <button class="btn blue"  onclick="go('pg-rules')">📖 <ruby>遊<rt>あそ</rt></ruby>び<ruby>方<rt>かた</rt></ruby>をみる</button>
+</div>
+
+<!-- ========= ルール ========= -->
+<div id="pg-rules" class="page">
+  <div class="card">
+    <h2>📖 <ruby>遊<rt>あそ</rt></ruby>び<ruby>方<rt>かた</rt></ruby></h2>
+    <div style="line-height:2;font-size:.93rem;">
+      <p>🐺 <strong><ruby>人狼<rt>じんろう</rt></ruby></strong>…<ruby>夜<rt>よる</rt></ruby>に<ruby>市民<rt>しみん</rt></ruby>をこっそりおそう</p>
+      <p>👤 <strong><ruby>市民<rt>しみん</rt></ruby></strong>…<ruby>話<rt>はな</rt></ruby>し<ruby>合<rt>あ</rt></ruby>って<ruby>人狼<rt>じんろう</rt></ruby>をさがそう</p>
+      <p>🔮 <strong><ruby>占<rt>うらな</rt></ruby>い<ruby>師<rt>し</rt></ruby></strong>…<ruby>夜<rt>よる</rt></ruby>に1<ruby>人<rt>にん</rt></ruby>の<ruby>正体<rt>しょうたい</rt></ruby>がわかる</p>
+      <p>🛡️ <strong><ruby>騎士<rt>きし</rt></ruby></strong>…<ruby>夜<rt>よる</rt></ruby>に1<ruby>人<rt>ひと</rt></ruby>を<ruby>守<rt>まも</rt></ruby>る（<ruby>自分<rt>じぶん</rt></ruby>は<ruby>守<rt>まも</rt></ruby>れない）</p>
+      <p>🃏 <strong><ruby>狂人<rt>きょうじん</rt></ruby></strong>…<ruby>人狼<rt>じんろう</rt></ruby>の<ruby>仲間<rt>なかま</rt></ruby>。<ruby>人狼<rt>じんろう</rt></ruby>チームで<ruby>勝<rt>か</rt></ruby>ちを<ruby>目指<rt>めざ</rt></ruby>す</p>
+      <hr style="margin:10px 0;border:none;border-top:2px dashed #eee;">
+      <p>① <ruby>役職<rt>やくしょく</rt></ruby>を1<ruby>人<rt>にん</rt></ruby>ずつ<ruby>確認<rt>かくにん</rt></ruby></p>
+      <p>② 🌙<ruby>夜<rt>よる</rt></ruby>：<ruby>全員<rt>ぜんいん</rt></ruby>が<ruby>順番<rt>じゅんばん</rt></ruby>に<ruby>画面<rt>がめん</rt></ruby>をさわる</p>
+      <p>③ ☀️<ruby>昼<rt>ひる</rt></ruby>：<ruby>話<rt>はな</rt></ruby>し<ruby>合<rt>あ</rt></ruby>い（1〜2<ruby>分<rt>ふん</rt></ruby>）</p>
+      <p>④ <ruby>投票<rt>とうひょう</rt></ruby>して<ruby>怪<rt>あや</rt></ruby>しい<ruby>人<rt>ひと</rt></ruby>を<ruby>追放<rt>ついほう</rt></ruby></p>
+      <p>⑤ <ruby>人狼<rt>じんろう</rt></ruby>が<ruby>追放<rt>ついほう</rt></ruby>→ <strong><ruby>市民<rt>しみん</rt></ruby>チームの<ruby>勝<rt>か</rt></ruby>ち！</strong></p>
+      <p>⑥ <ruby>市民<rt>しみん</rt></ruby>≦<ruby>人狼<rt>じんろう</rt></ruby> → <strong><ruby>人狼<rt>じんろう</rt></ruby>チームの<ruby>勝<rt>か</rt></ruby>ち！</strong></p>
+    </div>
+  </div>
+  <button class="btn green" onclick="go('pg-title')">← もどる</button>
+</div>
+
+<!-- ========= 設定 ========= -->
+<div id="pg-setup" class="page">
+  <div class="card">
+    <h2>⚙️ <ruby>設定<rt>せってい</rt></ruby></h2>
+    <div class="row">
+      <label>👥 <ruby>参加人数<rt>さんかにんずう</rt></ruby></label>
+      <div class="cnt">
+        <button class="cbtn cminus" onclick="adj('players',-1)">−</button>
+        <span class="cval" id="v-players">5</span>
+        <button class="cbtn cplus"  onclick="adj('players',+1)">＋</button>
+      </div>
+    </div>
+    <div class="row">
+      <label>🐺 <ruby>人狼<rt>じんろう</rt></ruby></label>
+      <div class="cnt">
+        <button class="cbtn cminus" onclick="adj('wolf',-1)">−</button>
+        <span class="cval" id="v-wolf">1</span>
+        <button class="cbtn cplus"  onclick="adj('wolf',+1)">＋</button>
+      </div>
+    </div>
+    <div class="row">
+      <label>🔮 <ruby>占<rt>うらな</rt></ruby>い<ruby>師<rt>し</rt></ruby></label>
+      <div class="cnt">
+        <button class="cbtn cminus" onclick="adj('seer',-1)">−</button>
+        <span class="cval" id="v-seer">1</span>
+        <button class="cbtn cplus"  onclick="adj('seer',+1)">＋</button>
+      </div>
+    </div>
+    <div class="row">
+      <label>🛡️ <ruby>騎士<rt>きし</rt></ruby></label>
+      <div class="cnt">
+        <button class="cbtn cminus" onclick="adj('knight',-1)">−</button>
+        <span class="cval" id="v-knight">0</span>
+        <button class="cbtn cplus"  onclick="adj('knight',+1)">＋</button>
+      </div>
+    </div>
+    <div class="row">
+      <label>🃏 <ruby>狂人<rt>きょうじん</rt></ruby></label>
+      <div class="cnt">
+        <button class="cbtn cminus" onclick="adj('madman',-1)">−</button>
+        <span class="cval" id="v-madman">0</span>
+        <button class="cbtn cplus"  onclick="adj('madman',+1)">＋</button>
+      </div>
+    </div>
+    <div style="background:rgba(240,240,255,.65);border-radius:12px;padding:11px 14px;margin-top:10px;font-size:.9rem;">
+      👤 <ruby>市民<rt>しみん</rt></ruby>：<strong id="v-cit">3</strong><ruby>人<rt>にん</rt></ruby>
+      <span id="warn-setup" style="color:#c03030;margin-left:8px;display:none;">⚠️ <ruby>人数<rt>にんずう</rt></ruby>が<ruby>合<rt>あ</rt></ruby>いません</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>⏱️ <ruby>話<rt>はな</rt></ruby>し<ruby>合<rt>あ</rt></ruby>いの<ruby>時間<rt>じかん</rt></ruby></h2>
+    <div class="timer-opts">
+      <button class="btn blue  sel" id="tbtn-60"  onclick="setTSec(60)">1<ruby>分<rt>ふん</rt></ruby></button>
+      <button class="btn green"     id="tbtn-90"  onclick="setTSec(90)">1<ruby>分<rt>ふん</rt></ruby>30<ruby>秒<rt>びょう</rt></ruby></button>
+      <button class="btn orange"    id="tbtn-120" onclick="setTSec(120)">2<ruby>分<rt>ふん</rt></ruby></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>👤 プレイヤー<ruby>名前<rt>なまえ</rt></ruby></h2>
+    <p class="sub">（<ruby>空白<rt>くうはく</rt></ruby>のままでもOK）</p>
+    <div id="name-inputs"></div>
+  </div>
+
+  <button class="btn pink" id="start-btn" onclick="startGame()">🎮 ゲームスタート！</button>
+  <button class="btn gray" onclick="go('pg-title')">← もどる</button>
+</div>
+
+<!-- ========= 配役確認 ========= -->
+<div id="pg-rolecheck" class="page">
+  <div id="rc-front" class="card" style="text-align:center;">
+    <h2>🙈 <span id="rc-name"></span>さんの<ruby>番<rt>ばん</rt></ruby></h2>
+    <p class="sub"><ruby>他<rt>ほか</rt></ruby>の<ruby>人<rt>ひと</rt></ruby>は<ruby>見<rt>み</rt></ruby>ないでね！</p>
+    <div style="font-size:5rem;margin:18px 0;">🙈</div>
+    <button class="btn blue" onclick="revealRole()">👀 じぶんの<ruby>役職<rt>やくしょく</rt></ruby>を<ruby>見<rt>み</rt></ruby>る</button>
+  </div>
+  <div id="rc-back" class="card" style="display:none;">
+    <div class="role-box" id="rc-content"></div>
+    <button class="btn green" onclick="nextRC()">✅ <ruby>確認<rt>かくにん</rt></ruby>した！<ruby>次<rt>つぎ</rt></ruby>の<ruby>人<rt>ひと</rt></ruby>へ</button>
+  </div>
+  <div class="dots" id="rc-dots"></div>
+</div>
+
+<!-- ========= 夜：パス渡し ========= -->
+<div id="pg-pass" class="page">
+  <div class="pass-box">
+    <p style="font-size:.9rem;color:#c8b8ff;">🌙 <ruby>夜<rt>よる</rt></ruby>になりました</p>
+    <div class="pass-ico">📱</div>
+    <p style="color:#ccc;margin-bottom:6px;font-size:.92rem;"><ruby>次<rt>つぎ</rt></ruby>の<ruby>人<rt>ひと</rt></ruby>に<ruby>渡<rt>わた</rt></ruby>してください</p>
+    <div class="pass-nm" id="pass-name">―</div>
+    <p style="color:#aaa;font-size:.88rem;">さんの<ruby>番<rt>ばん</rt></ruby>です</p>
+    <div class="cdring" id="cd-ring">5</div>
+    <button class="btn dark" id="pass-btn" disabled onclick="doNightAction()">
+      👀 <ruby>画面<rt>がめん</rt></ruby>を<ruby>見<rt>み</rt></ruby>る
+    </button>
+  </div>
+  <div class="errbanner" id="pass-err">
+    ⚠️ うまく<ruby>進<rt>すす</rt></ruby>まない<ruby>場合<rt>ばあい</rt></ruby>は、もう一度ボタンを<ruby>押<rt>お</rt></ruby>してください
+  </div>
+  <div class="dots" id="pass-dots"></div>
+</div>
+
+<!-- ========= 夜：人狼行動 ========= -->
+<div id="pg-wolf" class="page">
+  <div class="night-wrap">
+    <div class="nbadge nb-w">🐺 <ruby>人狼<rt>じんろう</rt></ruby></div>
+    <h2><ruby>誰<rt>だれ</rt></ruby>をおそいますか？</h2>
+    <div class="pgrid night-grid" id="wolf-grid"></div>
+    <div id="wolf-confirm" style="display:none;margin-top:10px;">
+      <div class="rb rb-atk" id="wolf-result"></div>
+      <button class="btn orange" onclick="doneNightAction()">✅ <ruby>決定<rt>けってい</rt></ruby>する</button>
+    </div>
+    <div class="errbanner" id="wolf-err"></div>
+  </div>
+</div>
+
+<!-- ========= 夜：占い師行動 ========= -->
+<div id="pg-seer" class="page">
+  <div class="card">
+    <div class="nbadge nb-s" style="background:rgba(100,120,255,.15);color:#5060e0;border-color:#5060e044;">🔮 <ruby>占<rt>うらな</rt></ruby>い<ruby>師<rt>し</rt></ruby></div>
+    <h2><ruby>誰<rt>だれ</rt></ruby>を<ruby>占<rt>うらな</rt></ruby>いますか？</h2>
+    <div class="pgrid" id="seer-grid"></div>
+    <div id="seer-confirm" style="display:none;margin-top:10px;">
+      <div class="rb rb-seer" id="seer-result"></div>
+      <button class="btn blue" onclick="doneNightAction()">✅ <ruby>確認<rt>かくにん</rt></ruby>した</button>
+    </div>
+    <div class="errbanner" id="seer-err"></div>
+  </div>
+</div>
+
+<!-- ========= 夜：騎士行動 ========= -->
+<div id="pg-knight" class="page">
+  <div class="card">
+    <div class="nbadge" style="background:rgba(80,160,255,.15);color:#1060c0;border:1px solid #1060c044;">🛡️ <ruby>騎士<rt>きし</rt></ruby></div>
+    <h2><ruby>誰<rt>だれ</rt></ruby>を<ruby>守<rt>まも</rt></ruby>りますか？</h2>
+    <p class="sub">（<ruby>自分<rt>じぶん</rt></ruby>は<ruby>守<rt>まも</rt></ruby>れません）</p>
+    <div class="pgrid" id="knight-grid"></div>
+    <div id="knight-confirm" style="display:none;margin-top:10px;">
+      <div class="rb" style="background:#e0f0ff;color:#1060c0;" id="knight-result"></div>
+      <button class="btn blue" onclick="doneNightAction()">✅ <ruby>決定<rt>けってい</rt></ruby>する</button>
+    </div>
+    <div class="errbanner" id="knight-err"></div>
+  </div>
+</div>
+
+<!-- ========= 夜：狂人行動（市民と同じダミー） ========= -->
+<div id="pg-madman" class="page">
+  <div class="card">
+    <div class="nbadge" style="background:rgba(255,100,200,.15);color:#c030a0;border:1px solid #c030a044;">🃏 <ruby>狂人<rt>きょうじん</rt></ruby></div>
+    <h2><ruby>怪<rt>あや</rt></ruby>しいと<ruby>思<rt>おも</rt></ruby>う<ruby>人<rt>ひと</rt></ruby>は？</h2>
+    <p class="sub">1<ruby>人<rt>ひと</rt></ruby>を<ruby>選<rt>えら</rt></ruby>んで<ruby>決定<rt>けってい</rt></ruby>してね</p>
+    <div class="pgrid" id="madman-grid"></div>
+    <div id="madman-confirm" style="display:none;margin-top:10px;">
+      <div class="rb" style="background:rgba(255,100,200,.1);color:#c030a0;" id="madman-result"></div>
+      <button class="btn" style="background:linear-gradient(135deg,#c060a0,#903070);" onclick="doneNightAction()">✅ <ruby>決定<rt>けってい</rt></ruby>する</button>
+    </div>
+    <div class="errbanner" id="madman-err"></div>
+  </div>
+</div>
+
+<!-- ========= 夜：市民（なりきり操作） ========= -->
+<div id="pg-citizen" class="page">
+  <div class="card">
+    <div class="nbadge nb-c" style="background:rgba(80,200,100,.15);color:#208040;border-color:#20804044;">👤 <ruby>市民<rt>しみん</rt></ruby></div>
+    <h2><ruby>怪<rt>あや</rt></ruby>しいと<ruby>思<rt>おも</rt></ruby>う<ruby>人<rt>ひと</rt></ruby>は？</h2>
+    <p class="sub">1<ruby>人<rt>ひと</rt></ruby>を<ruby>選<rt>えら</rt></ruby>んで<ruby>決定<rt>けってい</rt></ruby>してね</p>
+    <div class="pgrid" id="citizen-grid"></div>
+    <div id="citizen-confirm" style="display:none;margin-top:10px;">
+      <div class="rb rb-cit" id="citizen-result"></div>
+      <button class="btn green" onclick="doneNightAction()">✅ <ruby>決定<rt>けってい</rt></ruby>する</button>
+    </div>
+    <div class="errbanner" id="citizen-err"></div>
+  </div>
+</div>
+
+<!-- ========= 朝 ========= -->
+<div id="pg-morning" class="page">
+  <div class="card" style="text-align:center;">
+    <div style="font-size:4rem;margin:10px 0;">☀️</div>
+    <h2><ruby>朝<rt>あさ</rt></ruby>になりました</h2>
+    <div class="rb rb-morn" id="morning-msg" style="margin-top:14px;font-size:1.05rem;"></div>
+    <button class="btn yellow" onclick="goDiscussion()" style="margin-top:16px;">☀️ <ruby>話<rt>はな</rt></ruby>し<ruby>合<rt>あ</rt></ruby>いスタート！</button>
+  </div>
+</div>
+
+<!-- ========= 話し合い ========= -->
+<div id="pg-discuss" class="page">
+  <div class="card">
+    <h2>☀️ <ruby>話<rt>はな</rt></ruby>し<ruby>合<rt>あ</rt></ruby>い<ruby>タイム<rt>　　</rt></ruby>！</h2>
+    <p class="sub" id="d-round"></p>
+    <div class="timernum" id="timernum">3:00</div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn green" id="tbtn-toggle" onclick="toggleTimer()" style="flex:2">▶ スタート</button>
+      <button class="btn gray"                   onclick="resetTimer()"  style="flex:1">↩ リセット</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>👥 <ruby>生存者<rt>せいぞんしゃ</rt></ruby></h2>
+    <div id="alive-tags" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+  </div>
+  <button class="btn orange" onclick="go('pg-vote')">🗳️ <ruby>投票<rt>とうひょう</rt></ruby>する！</button>
+</div>
+
+<!-- ========= 投票 ========= -->
+<div id="pg-vote" class="page">
+  <div class="card">
+    <h2>🗳️ <ruby>追放<rt>ついほう</rt></ruby>投票！</h2>
+    <p class="sub"><ruby>怪<rt>あや</rt></ruby>しいと<ruby>思<rt>おも</rt></ruby>う<ruby>人<rt>ひと</rt></ruby>を1<ruby>人選<rt>ひとりえら</rt></ruby>ぼう</p>
+    <div class="pgrid" id="vote-grid"></div>
+  </div>
+  <div id="vote-confirm" style="display:none;">
+    <div class="card">
+      <div class="rb rb-vote" id="vote-msg"></div>
+      <button class="btn red"  onclick="doVote()">⚔️ <ruby>追放<rt>ついほう</rt></ruby>する！</button>
+      <button class="btn gray" onclick="cancelVote()">← <ruby>やりなおし<rt>　　　　</rt></ruby></button>
+    </div>
+  </div>
+  <button class="btn gray" onclick="go('pg-discuss')" style="margin-top:4px;">← <ruby>話<rt>はな</rt></ruby>し<ruby>合<rt>あ</rt></ruby>いにもどる</button>
+</div>
+
+<!-- ========= ゲームオーバー ========= -->
+<div id="pg-end" class="page">
+  <div class="card"><div class="winbox" id="end-box"></div></div>
+  <div class="card">
+    <h2>📋 ゲームログ</h2>
+    <div class="scroll" id="game-log"></div>
+  </div>
+  <button class="btn pink" onclick="restart()">🔄 もう1<ruby>回<rt>かい</rt></ruby>あそぶ！</button>
+  <button class="btn gray" onclick="go('pg-title')">🏠 タイトルへ</button>
+</div>
+
+</div><!-- /wrap -->
+
+<script>
+// ==================================================
+//  状態
+// ==================================================
+const S = {
+  nPlayers : 5,
+  nWolf    : 1,
+  nSeer    : 1,
+  nKnight  : 0,
+  nMadman  : 0,
+  tSec     : 60,
+  players  : [],   // {name, role, alive}
+  round    : 1,
+  rcIdx    : 0,
+  nightQ   : [],
+  nightPos : 0,
+  atkTarget  : null,
+  guardTarget: null, // 騎士の守り対象
+  // 昼
+  tRemain  : 60,
+  tRunning : false,
+  voteIdx  : null,
+  log      : [],
+};
+
+// タイマーIDは状態外（保存不要）
+let _timer  = 0;  // 話し合いタイマー
+let _cdTimer = 0; // カウントダウン
+let _cdDone  = false; // CD完了フラグ
+
+// ==================================================
+//  永続化
+// ==================================================
+function save() {
+  try { sessionStorage.setItem('jn3', JSON.stringify(S)); } catch(e){}
+}
+(function load() {
+  try {
+    const d = sessionStorage.getItem('jn3');
+    if(d) Object.assign(S, JSON.parse(d));
+  } catch(e){}
+})();
+
+// ==================================================
+//  画面遷移（タイマーは止めない！ CDも止めない！）
+// ==================================================
+function go(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+  const el = document.getElementById(id);
+  if(!el){ console.error('go: page not found:', id); return; }
+  el.classList.add('on');
+  window.scrollTo(0, 0);
+  // 初期化フック
+  if(id === 'pg-setup')   initSetup();
+  if(id === 'pg-vote')    initVote();
+  if(id === 'pg-discuss') initDiscuss();
+  save();
+}
+
+// ==================================================
+//  設定
+// ==================================================
+function adj(t, d) {
+  if(t==='players') S.nPlayers = clamp(S.nPlayers+d, 3, 8);
+  if(t==='wolf')    S.nWolf    = clamp(S.nWolf   +d, 1, 3);
+  if(t==='seer')    S.nSeer    = clamp(S.nSeer   +d, 0, 2);
+  if(t==='knight')  S.nKnight  = clamp(S.nKnight +d, 0, 2);
+  if(t==='madman')  S.nMadman  = clamp(S.nMadman +d, 0, 2);
+  initSetup(); save();
+}
+function clamp(v,lo,hi){ return Math.max(lo, Math.min(hi,v)); }
+
+function initSetup() {
+  document.getElementById('v-players').textContent = S.nPlayers;
+  document.getElementById('v-wolf').textContent    = S.nWolf;
+  document.getElementById('v-seer').textContent    = S.nSeer;
+  document.getElementById('v-knight').textContent  = S.nKnight;
+  document.getElementById('v-madman').textContent  = S.nMadman;
+  const cit = S.nPlayers - S.nWolf - S.nSeer - S.nKnight - S.nMadman;
+  document.getElementById('v-cit').textContent = cit;
+  document.getElementById('warn-setup').style.display = cit < 0 ? 'inline' : 'none';
+  document.getElementById('start-btn').disabled = cit < 0;
+  // 名前欄
+  const div = document.getElementById('name-inputs');
+  div.innerHTML = '';
+  for(let i = 0; i < S.nPlayers; i++){
+    const saved = (S.players[i] && S.players[i].name) ? S.players[i].name : '';
+    const row = document.createElement('div');
+    row.className = 'row'; row.style.flexDirection = 'column'; row.style.alignItems = 'flex-start';
+    row.innerHTML = `<label style="font-size:.88rem;margin-bottom:4px;">👤 ${i+1}人目の名前</label>
+      <input type="text" id="pn-${i}" maxlength="10" placeholder="${i+1}ばん"
+        style="width:100%;border:2px solid #dde;border-radius:12px;padding:8px 12px;font-family:inherit;font-size:1rem;background:#fff;"
+        value="${esc(saved)}" oninput="saveName(${i})">`;
+    div.appendChild(row);
+  }
+}
+
+function saveName(i){
+  const el = document.getElementById('pn-'+i);
+  if(!S.players[i]) S.players[i] = {name:'',role:'citizen',alive:true};
+  if(el) S.players[i].name = el.value;
+  save();
+}
+
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;'); }
+
+function setTSec(s){
+  S.tSec = s; S.tRemain = s;
+  [60,90,120].forEach(v => {
+    const b = document.getElementById('tbtn-'+v);
+    if(b) b.classList.toggle('sel', v===s);
+  });
+  save();
+}
+
+// ==================================================
+//  ゲームスタート
+// ==================================================
+function startGame(){
+  // 名前を保存
+  for(let i=0;i<S.nPlayers;i++) saveName(i);
+  const cit = S.nPlayers - S.nWolf - S.nSeer - S.nKnight - S.nMadman;
+  if(cit < 0) return;
+
+  const roles = [
+    ...Array(S.nWolf).fill('wolf'),
+    ...Array(S.nSeer).fill('seer'),
+    ...Array(S.nKnight).fill('knight'),
+    ...Array(S.nMadman).fill('madman'),
+    ...Array(Math.max(0,cit)).fill('citizen'),
+  ];
+  shuffle(roles);
+
+  S.players = [];
+  for(let i=0;i<S.nPlayers;i++){
+    const el = document.getElementById('pn-'+i);
+    const name = (el && el.value.trim()) ? el.value.trim() : `${i+1}ばん`;
+    S.players.push({ name, role: roles[i], alive: true });
+  }
+  S.round = 1; S.rcIdx = 0; S.log = [];
+  S.tRemain = S.tSec; S.tRunning = false;
+  clearInterval(_timer);
+  save();
+
+  renderRC();
+  go('pg-rolecheck');
+}
+
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){
+    const j=0|Math.random()*(i+1);
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+}
+
+// ==================================================
+//  配役確認
+// ==================================================
+function renderRC(){
+  const p = S.players[S.rcIdx];
+  document.getElementById('rc-name').textContent = p.name;
+  document.getElementById('rc-front').style.display = 'block';
+  document.getElementById('rc-back').style.display  = 'none';
+  // ドット
+  const dots = document.getElementById('rc-dots');
+  dots.innerHTML = '';
+  S.players.forEach((_,i)=>{
+    const d=document.createElement('div');
+    d.className='dot'+(i<S.rcIdx?' done':i===S.rcIdx?' cur':'');
+    dots.appendChild(d);
+  });
+}
+
+function revealRole(){
+  const p = S.players[S.rcIdx];
+  const r = roleData(p.role);
+  document.getElementById('rc-content').innerHTML =
+    `<span class="role-ico">${r.ico}</span>
+     <div class="role-nm" style="color:${r.col}">${r.nm}</div>
+     <div class="role-ds">${r.ds}</div>`;
+  document.getElementById('rc-front').style.display = 'none';
+  document.getElementById('rc-back').style.display  = 'block';
+}
+
+function nextRC(){
+  S.rcIdx++;
+  if(S.rcIdx >= S.players.length){
+    startNight();
+  } else {
+    renderRC();
+  }
+  save();
+}
+
+function roleData(role){
+  if(role==='wolf')   return {ico:'🐺',nm:'人狼',  col:'#8030c0',
+    ds:'夜に市民を1人おそおう！\nバレないようにしよう。'};
+  if(role==='seer')   return {ico:'🔮',nm:'占い師',col:'#2060c0',
+    ds:'夜に1人の正体がわかる！\n上手につかって人狼を見つけよう。'};
+  if(role==='knight') return {ico:'🛡️',nm:'騎士',  col:'#1060c0',
+    ds:'夜に1人を守れる！\n自分自身は守れないよ。\n守った人が襲われても死なない！'};
+  if(role==='madman') return {ico:'🃏',nm:'狂人',  col:'#c030a0',
+    ds:'人狼チームの仲間！\n人狼が勝てば一緒に勝ち。\n昼は市民のふりをしよう。\n（夜は誰が人狼かわからない）'};
+  return               {ico:'👤',nm:'市民',  col:'#20a040',
+    ds:'みんなで話し合って\n人狼を見つけよう！'};
+}
+
+// ==================================================
+//  夜フェーズ：全員順番まわし
+// ==================================================
+function startNight(){
+  S.nightQ   = S.players.map((_,i)=>i).filter(i => S.players[i].alive);
+  S.nightPos = 0;
+  S.atkTarget   = null;
+  S.guardTarget = null;
+  save();
+  showPass();
+}
+
+// パス渡し画面を表示
+function showPass(){
+  // キューが終わったら朝へ
+  if(S.nightPos >= S.nightQ.length){
+    showMorning();
+    return;
+  }
+
+  const idx = S.nightQ[S.nightPos];
+  const p   = S.players[idx];
+
+  document.getElementById('pass-name').textContent = p.name;
+  document.getElementById('pass-err').style.display = 'none';
+
+  // ドット
+  const dots = document.getElementById('pass-dots');
+  dots.innerHTML = '';
+  S.nightQ.forEach((_,i)=>{
+    const d=document.createElement('div');
+    d.className='dot'+(i<S.nightPos?' done':i===S.nightPos?' cur':'');
+    dots.appendChild(d);
+  });
+
+  // ボタンを無効化
+  const btn  = document.getElementById('pass-btn');
+  const ring = document.getElementById('cd-ring');
+  btn.disabled = true;
+  btn.textContent = '👀 画面を見る';
+  ring.className  = 'cdring';
+  _cdDone = false;
+
+  // 前のCDを確実にクリア
+  clearInterval(_cdTimer);
+  let count = 5;
+  ring.textContent = count;
+
+  // go('pg-pass') → その後CDを起動（画面遷移後に動く）
+  go('pg-pass');
+
+  // setTimeoutで確実に DOM が表示されてから開始
+  setTimeout(()=>{
+    _cdTimer = setInterval(()=>{
+      count--;
+      const r2 = document.getElementById('cd-ring');
+      const b2 = document.getElementById('pass-btn');
+      if(!r2 || !b2){ clearInterval(_cdTimer); return; }
+      if(count > 0){
+        r2.textContent = count;
+      } else {
+        clearInterval(_cdTimer);
+        r2.className  = 'cdring done';
+        r2.textContent = '✓';
+        b2.disabled   = false;
+        _cdDone = true;
+      }
+    }, 1000);
+  }, 100);
+
+  save();
+}
+
+// 「画面を見る」ボタン
+function doNightAction(){
+  // 安全チェック
+  if(!_cdDone){
+    document.getElementById('pass-err').style.display = 'block';
+    return;
+  }
+  document.getElementById('pass-err').style.display = 'none';
+
+  const idx  = S.nightQ[S.nightPos];
+  if(idx === undefined){ showMorning(); return; }
+
+  const role = S.players[idx].role;
+
+  if(role === 'wolf'){
+    buildWolfGrid();
+    go('pg-wolf');
+  } else if(role === 'seer'){
+    buildSeerGrid();
+    go('pg-seer');
+  } else if(role === 'knight'){
+    buildKnightGrid();
+    go('pg-knight');
+  } else if(role === 'madman'){
+    buildMadmanGrid();
+    go('pg-madman');
+  } else {
+    // 市民：なりきり選択グリッド
+    buildCitizenGrid();
+    go('pg-citizen');
+  }
+}
+
+// 夜アクション完了（人狼・占い師・市民共通）
+function doneNightAction(){
+  // 人狼の場合、選択済みか確認
+  const idx  = S.nightQ[S.nightPos];
+  const role = S.players[idx].role;
+
+  if(role === 'wolf' && S.atkTarget === null){
+    const err = document.getElementById('wolf-err');
+    err.textContent = '⚠️ 攻撃する相手を選んでください！';
+    err.style.display = 'block';
+    return;
+  }
+  if(role === 'seer'){
+    const confirm = document.getElementById('seer-confirm');
+    if(confirm.style.display === 'none'){
+      const err = document.getElementById('seer-err');
+      err.textContent = '⚠️ 占う相手を選んでください！';
+      err.style.display = 'block';
+      return;
+    }
+  }
+  if(role === 'knight'){
+    const confirm = document.getElementById('knight-confirm');
+    if(confirm.style.display === 'none'){
+      const err = document.getElementById('knight-err');
+      err.textContent = '⚠️ 守る相手を選んでください！';
+      err.style.display = 'block';
+      return;
+    }
+  }
+  if(role === 'madman'){
+    const confirm = document.getElementById('madman-confirm');
+    if(confirm.style.display === 'none'){
+      const err = document.getElementById('madman-err');
+      err.textContent = '⚠️ 怪しいと思う人を選んでください！';
+      err.style.display = 'block';
+      return;
+    }
+  }
+  if(role === 'citizen'){
+    const confirm = document.getElementById('citizen-confirm');
+    if(confirm.style.display === 'none'){
+      const err = document.getElementById('citizen-err');
+      err.textContent = '⚠️ 怪しいと思う人を選んでください！';
+      err.style.display = 'block';
+      return;
+    }
+  }
+
+  S.nightPos++;
+  save();
+  showPass();
+}
+
+// 人狼グリッド
+function buildWolfGrid(){
+  const g = document.getElementById('wolf-grid');
+  g.innerHTML = '';
+  document.getElementById('wolf-confirm').style.display = 'none';
+  document.getElementById('wolf-err').style.display = 'none';
+
+  // 2人目以降の人狼には「前の人狼が選んだ相手」を案内
+  const myIdx = S.nightQ[S.nightPos];
+  const prevWolfCount = S.nightQ.slice(0, S.nightPos)
+    .filter(i => S.players[i].role === 'wolf').length;
+  if(prevWolfCount > 0 && S.atkTarget !== null){
+    const hint = document.createElement('div');
+    hint.className = 'rb rb-atk';
+    hint.style.marginBottom = '10px';
+    hint.innerHTML = `👁️ 前の仲間が選んだ相手：<strong>${S.players[S.atkTarget].name}</strong><br>
+      <span style="font-size:.82rem;">変えたい場合は別の人を選んでね</span>`;
+    g.before(hint);
+  }
+
+  S.players.forEach((p,i)=>{
+    if(!p.alive || p.role === 'wolf') return;
+    const d = document.createElement('div');
+    d.className = 'pc' + (i===S.atkTarget?' sel':'');
+    d.textContent = p.name;
+    d.onclick = ()=> pickWolf(i, d);
+    g.appendChild(d);
+  });
+  // 既に選択済みなら確定ボタンを表示
+  if(S.atkTarget !== null){
+    document.getElementById('wolf-result').textContent = `🐺 ${S.players[S.atkTarget].name}さんをおそう！`;
+    document.getElementById('wolf-confirm').style.display = 'block';
+  }
+}
+
+function pickWolf(i, el){
+  document.querySelectorAll('#wolf-grid .pc').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  S.atkTarget = i;
+  document.getElementById('wolf-result').textContent = `🐺 ${S.players[i].name}さんをおそう！`;
+  document.getElementById('wolf-confirm').style.display = 'block';
+  document.getElementById('wolf-err').style.display = 'none';
+  save();
+}
+
+// 占い師グリッド
+function buildSeerGrid(){
+  const g = document.getElementById('seer-grid');
+  g.innerHTML = '';
+  document.getElementById('seer-confirm').style.display = 'none';
+  document.getElementById('seer-err').style.display = 'none';
+  S.players.forEach((p,i)=>{
+    if(!p.alive || p.role === 'seer') return;
+    const d = document.createElement('div');
+    d.className = 'pc';
+    d.textContent = p.name;
+    d.onclick = ()=> pickSeer(i, d);
+    g.appendChild(d);
+  });
+}
+
+function pickSeer(i, el){
+  document.querySelectorAll('#seer-grid .pc').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  const r = roleData(S.players[i].role);
+  document.getElementById('seer-result').innerHTML =
+    `🔮 ${S.players[i].name}さんは… <strong>${r.ico} ${r.nm}</strong>！`;
+  document.getElementById('seer-confirm').style.display = 'block';
+  document.getElementById('seer-err').style.display = 'none';
+  save();
+}
+
+// 騎士グリッド
+function buildKnightGrid(){
+  const g = document.getElementById('knight-grid');
+  g.innerHTML = '';
+  document.getElementById('knight-confirm').style.display = 'none';
+  document.getElementById('knight-err').style.display = 'none';
+  const myIdx = S.nightQ[S.nightPos];
+  S.players.forEach((p,i)=>{
+    if(!p.alive || i === myIdx) return; // 自分は守れない
+    const d = document.createElement('div');
+    d.className = 'pc' + (i===S.guardTarget?' sel':'');
+    d.textContent = p.name;
+    d.onclick = ()=> pickKnight(i, d);
+    g.appendChild(d);
+  });
+  if(S.guardTarget !== null){
+    document.getElementById('knight-result').innerHTML = `🛡️ ${S.players[S.guardTarget].name}さんを守る！`;
+    document.getElementById('knight-confirm').style.display = 'block';
+  }
+}
+
+function pickKnight(i, el){
+  document.querySelectorAll('#knight-grid .pc').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  S.guardTarget = i;
+  document.getElementById('knight-result').innerHTML = `🛡️ ${S.players[i].name}さんを守る！`;
+  document.getElementById('knight-confirm').style.display = 'block';
+  document.getElementById('knight-err').style.display = 'none';
+  save();
+}
+
+// 狂人グリッド（市民と同じダミー・結果には影響しない）
+function buildMadmanGrid(){
+  const g = document.getElementById('madman-grid');
+  g.innerHTML = '';
+  document.getElementById('madman-confirm').style.display = 'none';
+  document.getElementById('madman-err').style.display = 'none';
+  const myIdx = S.nightQ[S.nightPos];
+  S.players.forEach((p,i)=>{
+    if(!p.alive || i === myIdx) return;
+    const d = document.createElement('div');
+    d.className = 'pc';
+    d.textContent = p.name;
+    d.onclick = ()=> pickMadman(i, d);
+    g.appendChild(d);
+  });
+}
+
+function pickMadman(i, el){
+  document.querySelectorAll('#madman-grid .pc').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('madman-result').innerHTML =
+    `🃏 ${S.players[i].name}さんが<strong>怪しい</strong>と思った。<br><span style="font-size:.82rem;color:#555;">（昼に発言しよう！）</span>`;
+  document.getElementById('madman-confirm').style.display = 'block';
+  document.getElementById('madman-err').style.display = 'none';
+  save();
+}
+
+// 市民グリッド（なりきり・結果には影響しない）
+function buildCitizenGrid(){
+  const g = document.getElementById('citizen-grid');
+  g.innerHTML = '';
+  document.getElementById('citizen-confirm').style.display = 'none';
+  document.getElementById('citizen-err').style.display = 'none';
+  // 自分以外の生存者を表示
+  const myIdx = S.nightQ[S.nightPos];
+  S.players.forEach((p,i)=>{
+    if(!p.alive || i === myIdx) return;
+    const d = document.createElement('div');
+    d.className = 'pc';
+    d.textContent = p.name;
+    d.onclick = ()=> pickCitizen(i, d);
+    g.appendChild(d);
+  });
+}
+
+function pickCitizen(i, el){
+  document.querySelectorAll('#citizen-grid .pc').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  // ゲームには影響しない・表示だけ
+  document.getElementById('citizen-result').innerHTML =
+    `👤 ${S.players[i].name}さんが<strong>怪しい</strong>と思った。<br><span style="font-size:.82rem;color:#555;">（昼に発言しよう！）</span>`;
+  document.getElementById('citizen-confirm').style.display = 'block';
+  document.getElementById('citizen-err').style.display = 'none';
+  save();
+}
+
+// ==================================================
+//  朝
+// ==================================================
+function showMorning(){
+  clearInterval(_cdTimer);
+  const msg = document.getElementById('morning-msg');
+  const v = S.atkTarget !== null ? S.players[S.atkTarget] : null;
+  // 騎士が守っていたら死なない
+  const guarded = S.guardTarget !== null && S.guardTarget === S.atkTarget;
+  if(v && guarded){
+    msg.innerHTML = `🛡️ <strong>${v.name}</strong>さんが<strong>騎士に守られました！</strong><br><span style="font-size:.88rem;">（人狼の攻撃を防いだ！）</span>`;
+    S.log.push(`第${S.round}夜: ${v.name}さんは騎士に守られた`);
+    S.atkTarget = null; // 死なない
+  } else if(v){
+    msg.innerHTML = `😢 <strong>${v.name}</strong>さんが<strong>人狼におそわれました…</strong>`;
+    S.log.push(`第${S.round}夜: ${v.name}さんが人狼におそわれた`);
+  } else {
+    msg.textContent = '🌅 夜は何事もなく明けました。';
+  }
+  save();
+  go('pg-morning');
+}
+
+function goDiscussion(){
+  // 犠牲者を確定
+  if(S.atkTarget !== null){
+    S.players[S.atkTarget].alive = false;
+    S.atkTarget = null;
+  }
+  if(checkWin()) return;
+  S.tRemain = S.tSec; S.tRunning = false;
+  clearInterval(_timer);
+  save();
+  go('pg-discuss');
+}
+
+// ==================================================
+//  話し合いタイマー
+// ==================================================
+function initDiscuss(){
+  document.getElementById('d-round').textContent = `第${S.round}ラウンド`;
+  document.getElementById('tbtn-toggle').textContent = '▶ スタート';
+  document.getElementById('timernum').classList.remove('warn');
+  updateTimerDisp();
+  // 生存タグ
+  const tags = document.getElementById('alive-tags');
+  tags.innerHTML = '';
+  S.players.forEach(p=>{
+    const s=document.createElement('span');
+    s.className='tag '+(p.alive?'ta':'td');
+    s.textContent=(p.alive?'👤 ':'💀 ')+p.name;
+    tags.appendChild(s);
+  });
+}
+
+function toggleTimer(){
+  if(S.tRunning){
+    clearInterval(_timer); S.tRunning=false;
+    document.getElementById('tbtn-toggle').textContent='▶ つづき';
+  } else {
+    if(S.tRemain<=0){ resetTimer(); return; }
+    S.tRunning=true;
+    document.getElementById('tbtn-toggle').textContent='⏸ ストップ';
+    _timer=setInterval(()=>{
+      S.tRemain--;
+      updateTimerDisp();
+      if(S.tRemain<=0){
+        clearInterval(_timer); S.tRunning=false;
+        document.getElementById('timernum').classList.add('warn');
+        document.getElementById('tbtn-toggle').textContent='⏰ 時間です！';
+        try{ beep(); }catch(e){}
+      }
+      save();
+    },1000);
+  }
+  save();
+}
+
+function resetTimer(){
+  clearInterval(_timer); S.tRunning=false; S.tRemain=S.tSec;
+  document.getElementById('timernum').classList.remove('warn');
+  document.getElementById('tbtn-toggle').textContent='▶ スタート';
+  updateTimerDisp(); save();
+}
+
+function updateTimerDisp(){
+  const m=0|S.tRemain/60, s=S.tRemain%60;
+  const el=document.getElementById('timernum');
+  if(el) el.textContent=`${m}:${String(s).padStart(2,'0')}`;
+  if(S.tRemain>0&&S.tRemain<=10) el.classList.add('warn');
+  else el.classList.remove('warn');
+}
+
+function beep(){
+  const c=new AudioContext(),o=c.createOscillator(),g=c.createGain();
+  o.connect(g);g.connect(c.destination);
+  o.frequency.value=880;
+  g.gain.setValueAtTime(.35,c.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.9);
+  o.start();o.stop(c.currentTime+.9);
+}
+
+// ==================================================
+//  投票
+// ==================================================
+function initVote(){
+  const g=document.getElementById('vote-grid');
+  g.innerHTML='';
+  S.voteIdx=null;
+  document.getElementById('vote-confirm').style.display='none';
+  S.players.forEach((p,i)=>{
+    const d=document.createElement('div');
+    d.className='pc'+(p.alive?'':' dead');
+    d.textContent=p.name;
+    if(p.alive) d.onclick=()=>pickVote(i,d);
+    g.appendChild(d);
+  });
+}
+
+function pickVote(i,el){
+  document.querySelectorAll('#vote-grid .pc').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  S.voteIdx=i;
+  document.getElementById('vote-msg').innerHTML=
+    `🗳️ <strong>${S.players[i].name}</strong>さんを追放しますか？`;
+  document.getElementById('vote-confirm').style.display='block';
+  save();
+}
+
+function doVote(){
+  if(S.voteIdx===null) return;
+  const p=S.players[S.voteIdx];
+  const r=roleData(p.role);
+  p.alive=false;
+  S.log.push(`第${S.round}昼: ${p.name}さんが追放された（${r.nm}）`);
+  S.round++;
+  save();
+  if(checkWin()) return;
+  startNight();
+}
+
+function cancelVote(){
+  S.voteIdx=null;
+  document.getElementById('vote-confirm').style.display='none';
+  initVote();
+}
+
+// ==================================================
+//  勝利判定
+// ==================================================
+function checkWin(){
+  const w = S.players.filter(p=>p.alive && p.role==='wolf').length;
+  // 市民チーム（人狼・狂人以外）
+  const c = S.players.filter(p=>p.alive && p.role!=='wolf' && p.role!=='madman').length;
+  let winner=null;
+  if(w===0) winner='citizen';          // 人狼全滅 → 市民チーム勝ち
+  else if(w>=c) winner='wolf';         // 人狼 ≥ 市民チーム → 人狼チーム勝ち
+  if(winner){ buildEnd(winner); go('pg-end'); return true; }
+  return false;
+}
+
+function buildEnd(winner){
+  const box=document.getElementById('end-box');
+  if(winner==='citizen'){
+    box.innerHTML=`<div class="winico">🎉</div>
+      <div class="wintitle" style="color:#20a040">市民チームの勝ち！！</div>
+      <p style="margin-top:8px;font-size:.9rem;">人狼を全員見つけ出しました！みんなすごい！</p>`;
+  } else {
+    const hasMadman = S.players.some(p=>p.role==='madman');
+    box.innerHTML=`<div class="winico">🐺</div>
+      <div class="wintitle" style="color:#8030c0">人狼チームの勝ち！！</div>
+      <p style="margin-top:8px;font-size:.9rem;">人狼${hasMadman?'・狂人':''}チームがうまく隠れ切りました！</p>`;
+  }
+  const log=document.getElementById('game-log');
+  log.innerHTML='<div style="font-weight:700;margin-bottom:8px;">🔎 全員の役職</div>';
+  S.players.forEach(p=>{
+    const r=roleData(p.role);
+    const d=document.createElement('div');
+    d.className='logitem';
+    d.innerHTML=`${r.ico} <strong>${p.name}</strong> → ${r.nm} ${p.alive?'（生存）':'（脱落）'}`;
+    log.appendChild(d);
+  });
+  if(S.log.length){
+    const t=document.createElement('div');
+    t.innerHTML='<div style="font-weight:700;margin:12px 0 8px;">📋 記録</div>';
+    log.appendChild(t);
+    S.log.forEach(l=>{
+      const d=document.createElement('div');d.className='logitem';d.textContent=l;log.appendChild(d);
+    });
+  }
+}
+
+function restart(){
+  clearInterval(_timer); clearInterval(_cdTimer);
+  S.tRunning=false; _cdDone=false;
+  go('pg-setup');
+}
+
+// ==================================================
+//  初期化
+// ==================================================
+initSetup();
+setTSec(S.tSec||60);
+updateTimerDisp();
+</script>
+</body>
+</html>
